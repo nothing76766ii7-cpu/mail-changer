@@ -17,3 +17,6 @@ captures/
 
 # OS noise
 .DS_Store
+
+# downloaded CI artifacts
+dist/
