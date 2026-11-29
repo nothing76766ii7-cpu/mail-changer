@@ -51,9 +51,9 @@ android {
     }
 
     packaging {
-        // android-mail and android-activation both ship LICENSE files under META-INF
+        // android-mail and android-activation both ship license/notice files under META-INF
         resources {
-            excludes += "/META-INF/{AL2.0,LGPL2.1}"
+            excludes += "/META-INF/{AL2.0,LGPL2.1,LICENSE,LICENSE.md,LICENSE.txt,NOTICE,NOTICE.md,NOTICE.txt}"
         }
     }
 }
