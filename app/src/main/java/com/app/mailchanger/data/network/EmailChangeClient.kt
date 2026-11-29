@@ -44,7 +44,7 @@ class EmailChangeClient(private val config: AppConfig) {
             ).execute().use { response ->
                 response.throwIfTransient()
                 if (response.isSuccessful) Outcome.Pending
-                else Outcome.Rejected(response.code, response.body.string().take(300))
+                else Outcome.Rejected(response.code, response.body?.string().orEmpty().take(300))
             }
         }
 

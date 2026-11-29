@@ -39,7 +39,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         viewModelScope.launch {
-            AppConfigStore.config.collect { _config.value = it }
+            AppConfigStore.config(getApplication<Application>()).collect { _config.value = it }
         }
     }
 
@@ -64,7 +64,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun saveConfig(cfg: AppConfig) {
-        viewModelScope.launch { AppConfigStore.write(cfg) }
+        viewModelScope.launch { AppConfigStore.write(getApplication<Application>(), cfg) }
     }
 
     /** PRD §5.8 text log — returns the stored path, null when there is nothing to write. */

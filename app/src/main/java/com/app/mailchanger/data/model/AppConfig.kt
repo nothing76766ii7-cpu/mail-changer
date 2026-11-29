@@ -61,7 +61,7 @@ object AppConfigStore {
     private val json = Json { encodeDefaults = true }
     private val proxyListSerializer = ListSerializer(String.serializer())
 
-    val config: Flow<AppConfig> = configDataStore.data.map { p ->
+    fun config(context: Context): Flow<AppConfig> = context.configDataStore.data.map { p ->
         AppConfig(
             mode = runCatching { TargetMode.valueOf(p[Keys.MODE] ?: "") }.getOrDefault(TargetMode.PER_ACCOUNT),
             targetEmail = p[Keys.TARGET_EMAIL] ?: "",
@@ -79,10 +79,10 @@ object AppConfigStore {
         )
     }
 
-    suspend fun read(): AppConfig = config.first()
+    suspend fun read(context: Context): AppConfig = config(context).first()
 
-    suspend fun write(cfg: AppConfig) {
-        configDataStore.edit { p ->
+    suspend fun write(context: Context, cfg: AppConfig) {
+        context.configDataStore.edit { p ->
             p[Keys.MODE] = cfg.mode.name
             p[Keys.TARGET_EMAIL] = cfg.targetEmail
             p[Keys.FIRSTMAIL_DOMAIN] = cfg.firstmailDomain

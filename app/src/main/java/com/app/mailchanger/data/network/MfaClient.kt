@@ -48,7 +48,7 @@ class MfaClient {
                 .build()
         ).execute().use { response ->
             response.throwIfTransient()
-            response.code to response.body.string()
+            response.code to response.body?.string().orEmpty()
         }
 
     private fun isSuccess(code: Int, body: String): Boolean {

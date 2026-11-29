@@ -30,7 +30,7 @@ class TransientHttpException(val httpCode: Int, message: String) : IOException(m
 
 internal fun Response.throwIfTransient(): Response {
     if (code == 429 || code in 500..599) {
-        val snippet = runCatching { body.string().take(200) }.getOrDefault("")
+        val snippet = runCatching { body?.string()?.take(200) ?: "" }.getOrDefault("")
         close()
         throw TransientHttpException(code, "HTTP $code $snippet")
     }
@@ -48,15 +48,15 @@ class SessionCookieJar(private val storageDir: File, sessionKey: String) : Cooki
     }
 
     override fun loadForRequest(url: HttpUrl): List<Cookie> {
-        val now = System.currentTimeMillis() / 1000
-        return cookies.values.filter { it.expiresAtEpochSeconds > now && it.matches(url) }
+        val now = System.currentTimeMillis()
+        return cookies.values.filter { it.expiresAt > now && it.matches(url) }
     }
 
     override fun saveFromResponse(url: HttpUrl, responseCookies: List<Cookie>) {
-        val now = System.currentTimeMillis() / 1000
+        val now = System.currentTimeMillis()
         responseCookies.forEach { cookie ->
             val key = "${cookie.name}|${cookie.domain}|${cookie.path}"
-            if (cookie.expiresAtEpochSeconds in 1..now) cookies.remove(key) else cookies[key] = cookie
+            if (cookie.expiresAt in 1..now) cookies.remove(key) else cookies[key] = cookie
         }
         persist()
     }
@@ -72,7 +72,7 @@ class SessionCookieJar(private val storageDir: File, sessionKey: String) : Cooki
                         put("value", c.value)
                         put("domain", c.domain)
                         put("path", c.path)
-                        put("expiresAt", c.expiresAtEpochSeconds)
+                        put("expiresAt", c.expiresAt)
                         put("secure", c.secure)
                         put("httpOnly", c.httpOnly)
                         put("hostOnly", c.hostOnly)
@@ -230,7 +230,7 @@ class OpenAiAuthClient(private val client: OkHttpClient) {
                     .addQueryParameter("nonce", randomToken())
                     .build()
                 var response = client.newCall(Request.Builder().url(authorizeUrl).build()).execute()
-                val startBody = followToPage(response).also { response = it }.body.string()
+                val startBody = followToPage(response).also { response = it }.body?.string().orEmpty()
                 var state = extractState(startBody) ?: stateSeed
 
                 // Step 2 — identifier
@@ -242,7 +242,7 @@ class OpenAiAuthClient(private val client: OkHttpClient) {
                 response = client.newCall(
                     Request.Builder().url("$AUTH_BASE/u/login/identifier").post(identifierForm).build()
                 ).execute().throwIfTransient()
-                val identifierBody = followToPage(response).also { response = it }.body.string()
+                val identifierBody = followToPage(response).also { response = it }.body?.string().orEmpty()
                 if (response.code !in 200..299) {
                     return@withContext AuthResult.Failure(ResultStatus.AUTH_FAIL, "identifier HTTP ${response.code}")
                 }
@@ -264,7 +264,7 @@ class OpenAiAuthClient(private val client: OkHttpClient) {
                     return@withContext exchange(response, directCode, email, password)
                 }
 
-                val passwordPage = followToPage(response).also { response = it }.body.string()
+                val passwordPage = followToPage(response).also { response = it }.body?.string().orEmpty()
                 val inlineCode = extractCode(passwordPage)
                 if (inlineCode != null) {
                     return@withContext exchange(response, inlineCode, email, password)
@@ -291,7 +291,7 @@ class OpenAiAuthClient(private val client: OkHttpClient) {
                     ).execute().throwIfTransient()
 
                     val mfaCodeFound = extractCode(response.header("Location").orEmpty())
-                        ?: extractCode(followToPage(response).also { response = it }.body.string())
+                        ?: extractCode(followToPage(response).also { response = it }.body?.string().orEmpty())
                     if (mfaCodeFound == null) {
                         return@withContext AuthResult.Failure(
                             ResultStatus.TWO_FA_FAIL,
@@ -327,7 +327,7 @@ class OpenAiAuthClient(private val client: OkHttpClient) {
         source.close()
         client.newCall(Request.Builder().url("$AUTH_BASE/oauth/token").post(tokenForm).build()).execute().use { response ->
             response.throwIfTransient()
-            val body = response.body.string()
+            val body = response.body?.string().orEmpty()
             if (!response.isSuccessful) {
                 return AuthResult.Failure(ResultStatus.AUTH_FAIL, "token exchange HTTP ${response.code}")
             }
