@@ -24,7 +24,8 @@ address, no hardcoded domain list.
 
 ## Pipeline (per account)
 
-1. `GET /authorize` → identifier form → password form on `auth.openai.com`
+1. `GET /authorize` → identifier JSON → password JSON on `auth0.openai.com`
+   (Auth0-Client header on every call; ChatGPT iOS client id + redirect baked in)
 2. MFA challenge → live 6-digit TOTP (RFC 6238, HMAC-SHA1, ±1 step drift) → `/u/mfa/authenticate`
 3. Token exchange → `access_token` + per-account cookie jar (`filesDir/sessions/<sha256(email)>.json`)
 4. `POST api.openai.com/dashboard/user/mfa {"action":"disable"}` — no-2FA accounts continue as SKIP
@@ -59,8 +60,10 @@ release APKs uploaded as workflow artifacts.
 
 ## FILL before live run
 
-- `CLIENT_ID` in `OpenAiAuthClient.kt` — open chatgpt.com login in a browser, copy the
-  `client_id` query param off the `/authorize` request. Endpoint shapes follow the PRD and
-  are unverified against the live service.
 - IMAP host/port for Firstmail (Config screen, PRD Q3).
 - Release signing keystore for a directly installable release APK — CI ships the debug APK.
+
+Auth flow is wired to `auth0.openai.com` with the ChatGPT iOS OAuth client
+(`pdlLIX2Y72MIl2rhLhTE9VV9bN905kBh`, iOS-scheme redirect) and the required
+`Auth0-Client` header — endpoint shapes per the v1.1 fix sheet, unverified
+against the live service from this bench.
