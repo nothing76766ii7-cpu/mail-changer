@@ -55,7 +55,7 @@ class WorkerPool(private val appContext: Context) {
         jobs = accounts.mapIndexed { index, account ->
             newScope.launch {
                 semaphore.withPermit {
-                    val proxySpec = validProxies.getOrNull(index % validProxies.size)
+                    val proxySpec = if (validProxies.isNotEmpty()) validProxies[index % validProxies.size] else null
                     val client = HttpClientFactory.build(proxySpec, sessionDir, account.email)
                     val worker = AccountWorker(
                         config = config,
